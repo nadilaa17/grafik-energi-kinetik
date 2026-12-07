@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorium Grafik Energi Kinetik</title>
+<style>
+:root{--green:#218838;--dark:#173b27;--bg:#f4f8f4;--line:#dce6dd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#203027}
+.wrap{max-width:1050px;margin:24px auto;padding:18px}
+header{background:linear-gradient(120deg,#176b35,#35ad59);color:white;padding:24px;border-radius:18px}
+h1{font-size:clamp(22px,4vw,32px);margin:0 0 8px}header p{margin:0;line-height:1.5}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:16px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 3px 12px #183b2710}
+label{display:flex;justify-content:space-between;font-weight:700;margin:18px 0 8px}
+input[type=range]{width:100%;accent-color:var(--green)}
+.value{color:var(--green);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stat{background:#eff8f0;padding:12px;border-radius:12px;text-align:center}
+.stat small{display:block;color:#526557;margin-bottom:6px}.stat strong{font-size:20px;color:#176b35}
+canvas{width:100%;height:320px;display:block}
+.note{font-size:14px;line-height:1.5;color:#536258}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+th,td{padding:9px;border-bottom:1px solid var(--line);text-align:center}
+th{background:#eff8f0}
+button{background:var(--green);color:white;border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#e8f0e9;color:#23432d}
+.question{margin-top:16px}.question h2,.card h2{font-size:19px;margin:0 0 10px}
+textarea{width:100%;min-height:85px;border:1px solid #cbd8cd;border-radius:9px;padding:10px;font:inherit}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}canvas{height:260px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Laboratorium Grafik Energi Kinetik</h1>
+<p>Ubah massa dan kecepatan, amati perubahan energi kinetik, lalu gunakan data untuk membaca grafik.</p>
+</header>
+<div class="grid">
+<section class="card">
+<h2>Atur variabel</h2>
+<label for="mass">Massa benda <span class="value" id="massVal">2 kg</span></label>
+<input id="mass" type="range" min="1" max="10" step="1" value="2">
+<label for="speed">Kecepatan <span class="value" id="speedVal">6 m/s</span></label>
+<input id="speed" type="range" min="0" max="20" step="1" value="6">
+<div class="stats">
+<div class="stat"><small>Massa</small><strong id="massOut">2 kg</strong></div>
+<div class="stat"><small>Kecepatan</small><strong id="speedOut">6 m/s</strong></div>
+<div class="stat"><small>Energi kinetik</small><strong id="ekOut">36 J</strong></div>
+</div>
+<p class="note">Rumus yang digunakan: energi kinetik = ½ × massa × kecepatan².</p>
+<button id="add">Simpan titik data</button>
+<button class="secondary" id="reset">Reset data</button>
+</section>
+<section class="card">
+<h2>Grafik energi kinetik terhadap kecepatan</h2>
+<canvas id="chart" width="760" height="360" aria-label="Grafik energi kinetik terhadap kecepatan"></canvas>
+<p class="note">Garis menunjukkan perubahan energi kinetik saat kecepatan berubah, dengan massa tetap sesuai pengaturan.</p>
+</section>
+</div>
+<section class="card question">
+<h2>Data hasil pengamatan</h2>
+<p class="note">Atur massa, ubah kecepatan, lalu klik “Simpan titik data”. Catat pola yang terlihat.</p>
+<table><thead><tr><th>No.</th><th>Massa (kg)</th><th>Kecepatan (m/s)</th><th>Energi kinetik (J)</th></tr></thead><tbody id="rows"><tr><td colspan="4">Belum ada data. Simpan titik data untuk memulai.</td></tr></tbody></table>
+</section>
+<section class="card question">
+<h2>Pertanyaan analisis</h2>
+<ol>
+<li>Bagaimana perubahan energi kinetik ketika kecepatan diperbesar, sedangkan massa tetap?</li>
+<li>Jika kecepatan menjadi dua kali lipat, berapa kali energi kinetiknya?</li>
+<li>Bagaimana pengaruh massa terhadap energi kinetik ketika kecepatan tetap?</li>
+<li>Tuliskan kesimpulan berdasarkan grafik dan data yang kamu kumpulkan.</li>
+</ol>
+<label for="answer">Jawabanmu</label>
+<textarea id="answer" placeholder="Tuliskan hasil analisis dengan bahasamu sendiri..."></textarea>
+<p class="note">Catatan: jawaban dapat disalin atau dicatat untuk dikumpulkan sesuai petunjuk guru. Simulasi ini tidak mengirim jawaban secara otomatis ke LMS.</p>
+<button id="copy">Salin hasil pengamatan dan jawaban</button>
+<span id="msg" class="note" role="status"></span>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const mass=$('mass'),speed=$('speed'),canvas=$('chart'),ctx=canvas.getContext('2d');
+let points=[];
+function energy(m,v){return 0.5*m*v*v}
+function update(){
+ const m=+mass.value,v=+speed.value,e=energy(m,v);
+ $('massVal').textContent=m+' kg';$('speedVal').textContent=v+' m/s';
+ $('massOut').textContent=m+' kg';$('speedOut').textContent=v+' m/s';$('ekOut').textContent=e+' J';
+ draw();
+}
+function draw(){
+ const w=canvas.width,h=canvas.height,left=58,right=20,top=18,bottom=48,pw=w-left-right,ph=h-top-bottom;
+ ctx.clearRect(0,0,w,h);ctx.font='13px Arial';ctx.strokeStyle='#dce6dd';ctx.fillStyle='#526258';ctx.lineWidth=1;
+ const m=+mass.value,maxE=Math.max(100,energy(m,20));
+ for(let i=0;i<=5;i++){let y=top+ph-i*ph/5;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(Math.round(maxE*i/5),8,y+4)}
+ for(let i=0;i<=4;i++){let x=left+i*pw/4;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+ph);ctx.stroke();ctx.fillText(String(i*5),x-5,h-22)}
+ ctx.fillStyle='#203027';ctx.fillText('Energi kinetik (J)',left,12);ctx.fillText('Kecepatan (m/s)',w/2-45,h-4);
+ ctx.strokeStyle='#218838';ctx.lineWidth=3;ctx.beginPath();
+ for(let i=0;i<=100;i++){let v=i/5,e=energy(m,v),x=left+v/20*pw,y=top+ph-e/maxE*ph;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+ ctx.stroke();
+ const v=+speed.value,x=left+v/20*pw,y=top+ph-energy(m,v)/maxE*ph;
+ ctx.fillStyle='#e65b35';ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#203027';ctx.fillText('Titik saat ini: '+energy(m,v)+' J',Math.min(x+10,w-150),Math.max(y-10,top+14));
+}
+function renderRows(){
+ $('rows').innerHTML=points.length?points.map((p,i)=>`<tr><td>${i+1}</td><td>${p.m}</td><td>${p.v}</td><td>${p.e}</td></tr>`).join(''):'<tr><td colspan="4">Belum ada data.</td></tr>';
+}
+mass.addEventListener('input',update);speed.addEventListener('input',update);
+$('add').addEventListener('click',()=>{let m=+mass.value,v=+speed.value;points.push({m,v,e:energy(m,v)});renderRows()});
+$('reset').addEventListener('click',()=>{points=[];renderRows();mass.value=2;speed.value=6;update()});
+$('copy').addEventListener('click',async()=>{
+ const rows=points.map((p,i)=>`${i+1}. Massa ${p.m} kg; kecepatan ${p.v} m/s; energi kinetik ${p.e} J`).join('\n')||'Belum ada titik data.';
+ const text='HASIL PENGAMATAN GRAFIK ENERGI KINETIK\n'+rows+'\n\nANALISIS:\n'+$('answer').value;
+ try{await navigator.clipboard.writeText(text);$('msg').textContent=' Hasil berhasil disalin.'}
+ catch(e){$('msg').textContent=' Salin teks secara manual jika tombol salin tidak didukung browser.'}
+});
+update();renderRows();
+</script>
+</body>
+</html>
